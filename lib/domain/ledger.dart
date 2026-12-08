@@ -1074,6 +1074,21 @@ class Ledger {
     return null;
   }
 
+  /// Todos los pagos (no vencidos) del día del próximo pago: si varias cuotas
+  /// caen el mismo día se suman juntas.
+  List<CalendarEvent> get nextPaymentDay {
+    final first = nextPaymentEvent;
+    if (first == null) return const [];
+    return agenda().where((e) => !e.isIncome && !e.overdue && e.date == first.date).toList();
+  }
+
+  /// Todos los ingresos previstos del día del próximo ingreso.
+  List<CalendarEvent> get nextIncomeDay {
+    final first = nextIncome;
+    if (first == null) return const [];
+    return agenda().where((e) => e.isIncome && !e.overdue && e.date == first.date).toList();
+  }
+
   /// Próximos pagos (cuotas y gastos previstos), incluidos los vencidos.
   List<CalendarEvent> upcomingPayments({int limit = 5, int days = 60}) =>
       agenda(days: days).where((e) => !e.isIncome).take(limit).toList();

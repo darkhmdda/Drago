@@ -226,7 +226,46 @@ class _MonthView extends StatelessWidget {
       if (dayEvents.isEmpty)
         const Padding(padding: EdgeInsets.all(16), child: Text('Sin eventos este día.', textAlign: TextAlign.center)),
       for (final e in dayEvents) EventTile(event: e, showDate: false),
+      if (dayEvents.isNotEmpty) _DayTotal(events: dayEvents),
     ]);
+  }
+}
+
+/// Total del día seleccionado: lo que falta pagar (y lo ya pagado/ingresos).
+class _DayTotal extends StatelessWidget {
+  final List<CalendarEvent> events;
+  const _DayTotal({required this.events});
+
+  @override
+  Widget build(BuildContext context) {
+    final fin = FinColors.of(context);
+    final theme = Theme.of(context);
+    final live = events.where((e) => !e.skipped);
+    final pays = live.where((e) => !e.isIncome);
+    final toPay = pays.where((e) => e.isOpen).fold<int>(0, (s, e) => s + e.amount);
+    final paid = pays.where((e) => !e.isOpen).fold<int>(0, (s, e) => s + e.amount);
+    final income = live.where((e) => e.isIncome).fold<int>(0, (s, e) => s + e.amount);
+    final nOpen = pays.where((e) => e.isOpen).length;
+    Widget row(String label, int v, Color c, {bool bold = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(children: [
+            Expanded(child: Text(label, style: bold ? theme.textTheme.titleSmall : theme.textTheme.bodyMedium)),
+            Text(formatMoney(v),
+                style: TextStyle(color: c, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, fontSize: bold ? 18 : 14)),
+          ]),
+        );
+    return Card(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(children: [
+          row(nOpen > 1 ? 'Total a pagar este día ($nOpen pagos)' : 'Total a pagar este día', toPay,
+              toPay > 0 ? fin.expense : fin.neutral, bold: true),
+          if (paid > 0) row('Ya pagado', paid, fin.paid),
+          if (income > 0) row('Ingresos del día', income, fin.income),
+        ]),
+      ),
+    );
   }
 }
 

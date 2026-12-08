@@ -195,6 +195,16 @@ void main() {
       expect(l.nextPaymentEvent?.amount, 15000);
     });
 
+    test('Varios pagos el mismo día se agrupan en el próximo pago', () {
+      l.addScheduledItem(accountId: cash, amount: 15000, date: DateTime(2026, 11, 26), description: 'Comida', isIncome: false);
+      l.addDebt(name: 'DiDi', total: 20000, startDate: now, installments: [(amount: 20000, dueDate: DateTime(2026, 11, 26))]);
+      l.addDebt(name: 'Telcel', total: 5000, startDate: now, installments: [(amount: 5000, dueDate: DateTime(2026, 11, 30))]);
+      final day = l.nextPaymentDay;
+      expect(day.length, 2);
+      expect(day.fold<int>(0, (s, e) => s + e.amount), 35000);
+      expect(day.every((e) => e.date == DateTime(2026, 11, 26)), isTrue);
+    });
+
     test('Proyección del ejemplo de la especificación', () {
       l.setBalance(accountId: cash, newBalance: 50000);
       weekly400();
@@ -229,7 +239,9 @@ void main() {
     });
 
     test('Compatibilidad con respaldos de la v0.2 (scheduledIncomes)', () {
-      final s = l.addScheduledIncome(accountId: cash, amount: 40000, date: DateTime(2026, 11, 28));
+      // El respaldo restaurado usa el reloj real: la fecha debe ser futura.
+      final soon = DateTime.now().add(const Duration(days: 5));
+      final s = l.addScheduledIncome(accountId: cash, amount: 40000, date: DateTime(soon.year, soon.month, soon.day));
       final json = l.toJson();
       json['scheduledIncomes'] = json.remove('scheduledItems');
       json.remove('recurrences');

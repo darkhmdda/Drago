@@ -74,7 +74,12 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 800;
     final pages = [
-      HomeScreen(onOpenDebts: () => setState(() => _index = 1), onOpenCalendar: () => setState(() => _index = 2)),
+      HomeScreen(onOpenDebts: () => setState(() => _index = 1), onOpenCalendar: () => setState(() => _index = 2),
+          onOpenDay: (d) {
+            setState(() => _index = 2);
+            _calendarFocus.value = null;
+            _calendarFocus.value = d;
+          }),
       const DebtsScreen(),
       CalendarScreen(focus: _calendarFocus),
       const MovementsScreen(),

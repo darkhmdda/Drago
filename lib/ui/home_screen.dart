@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_state.dart';
+import '../domain/ledger.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import 'common.dart';
@@ -11,15 +12,17 @@ import 'dialogs.dart';
 class HomeScreen extends StatelessWidget {
   final VoidCallback onOpenDebts;
   final VoidCallback onOpenCalendar;
-  const HomeScreen({super.key, required this.onOpenDebts, required this.onOpenCalendar});
+  /// Abre el calendario en un día concreto.
+  final void Function(DateTime day)? onOpenDay;
+  const HomeScreen({super.key, required this.onOpenDebts, required this.onOpenCalendar, this.onOpenDay});
 
   @override
   Widget build(BuildContext context) {
     final l = AppScope.of(context).ledger;
     final now = DateTime.now();
     final month = l.monthSummary(now);
-    final next = l.nextPaymentEvent;
-    final nextIncome = l.nextIncome;
+    final nextPays = l.nextPaymentDay;
+    final nextIncomes = l.nextIncomeDay;
     final alerts = l.alerts;
     final upcoming = l.upcomingPayments(limit: 5);
     final theme = Theme.of(context);
@@ -61,18 +64,18 @@ class HomeScreen extends StatelessWidget {
       const SectionTitle('Resumen'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         _Tile(
-          label: 'Próximo pago',
-          value: next == null ? 'Sin pagos' : formatMoney(next.amount),
-          sub: next == null ? null : '${next.title} · ${fmtShortDate(next.date)}',
-          color: next == null ? FinColors.of(context).neutral : FinColors.of(context).expense,
-          onTap: onOpenCalendar,
+          label: nextPays.length > 1 ? 'Próximos pagos (${nextPays.length})' : 'Próximo pago',
+          value: nextPays.isEmpty ? 'Sin pagos' : formatMoney(_sum(nextPays)),
+          sub: nextPays.isEmpty ? null : '${fmtShortDate(nextPays.first.date)} · ${_names(nextPays)}',
+          color: nextPays.isEmpty ? FinColors.of(context).neutral : FinColors.of(context).expense,
+          onTap: nextPays.isEmpty || onOpenDay == null ? onOpenCalendar : () => onOpenDay!(nextPays.first.date),
         ),
         _Tile(
-          label: 'Próximo ingreso',
-          value: nextIncome == null ? 'Sin previstos' : formatMoney(nextIncome.amount),
-          sub: nextIncome == null ? null : '${nextIncome.title} · ${fmtShortDate(nextIncome.date)} (previsto)',
-          color: nextIncome == null ? FinColors.of(context).neutral : FinColors.of(context).income,
-          onTap: onOpenCalendar,
+          label: nextIncomes.length > 1 ? 'Próximos ingresos (${nextIncomes.length})' : 'Próximo ingreso',
+          value: nextIncomes.isEmpty ? 'Sin previstos' : formatMoney(_sum(nextIncomes)),
+          sub: nextIncomes.isEmpty ? null : '${fmtShortDate(nextIncomes.first.date)} (previsto) · ${_names(nextIncomes)}',
+          color: nextIncomes.isEmpty ? FinColors.of(context).neutral : FinColors.of(context).income,
+          onTap: nextIncomes.isEmpty || onOpenDay == null ? onOpenCalendar : () => onOpenDay!(nextIncomes.first.date),
         ),
         _Tile(
           label: 'Deudas pendientes',
@@ -154,6 +157,15 @@ class _KindCard extends StatelessWidget {
       ),
     );
   }
+}
+
+int _sum(List<CalendarEvent> es) => es.fold<int>(0, (s, e) => s + e.amount);
+
+/// Un solo movimiento: su título. Varios: los nombres sin «· cuota N».
+String _names(List<CalendarEvent> es) {
+  String short(CalendarEvent e) => e.title.replaceAll(RegExp(r' · cuota \d+$'), '');
+  if (es.length == 1) return es.first.title;
+  return <String>{for (final e in es) short(e)}.join(', ');
 }
 
 class _Tile extends StatelessWidget {
