@@ -1138,7 +1138,11 @@ class Ledger {
       out.add('Pagos en los próximos 7 días: ${formatMoney(sum)}.');
       final needed = sum + overdue.fold<int>(0, (s, i) => s + remainingForInstallment(i.id));
       if (needed > totalAvailable) {
-        out.add('Saldo insuficiente: necesitas ${formatMoney(needed)} y tienes ${formatMoney(totalAvailable)} disponible.');
+        // Lo que falta, redondeado hacia arriba al peso: $643.39 → $644.
+        final missing = ((needed - totalAvailable) + 99) ~/ 100 * 100;
+        final missingText = formatMoney(missing).replaceFirst(RegExp(r'\.00$'), '');
+        out.add('Saldo insuficiente: necesitas ${formatMoney(needed)} y tienes ${formatMoney(totalAvailable)} disponible. '
+            'Te faltan $missingText.');
       }
     }
     final negative = projection(days: 30).where((p) => p.counted && p.balance < 0);

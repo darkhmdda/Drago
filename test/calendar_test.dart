@@ -233,6 +233,12 @@ void main() {
       expect(l.alerts.any((a) => a.contains('próximos 7 días: \$350.00')), isTrue);
     });
 
+    test('Saldo insuficiente dice cuánto falta redondeado al peso', () {
+      final have = l.totalAvailable;
+      l.addDebt(name: 'DiDi', total: have + 64339, startDate: now, installments: [(amount: have + 64339, dueDate: DateTime(2026, 11, 30))]);
+      expect(l.alerts.any((a) => a.contains('Te faltan \$644.')), isTrue);
+    });
+
     test('Alerta de saldo negativo proyectado', () {
       l.addDebt(name: 'DiDi', total: 75000, startDate: now, installments: [(amount: 75000, dueDate: DateTime(2026, 12, 20))]);
       expect(l.alerts.any((a) => a.contains('Según la proyección')), isTrue);
